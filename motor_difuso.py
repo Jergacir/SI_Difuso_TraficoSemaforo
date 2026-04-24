@@ -1,32 +1,21 @@
-# =========================
-# CONSTANTES EDITABLES
-# =========================
-TIEMPO_PERDIDO_TOTAL = 12  # LTI en segundos
+TIEMPO_PERDIDO_TOTAL = 6 
 
-FLUJO_SATURACION_LEGUIA_ESTE = 1500   # Capacidad carril Leguia Este
-FLUJO_SATURACION_ANGAMOS = 1200       # Capacidad carril Angamos
-FLUJO_SATURACION_LEGUIA_OESTE = 1500  # Capacidad carril Leguia Oeste
+FLUJO_SATURACION_LEGUIA_ESTE = 1943   
+FLUJO_SATURACION_ANGAMOS = 833       
+FLUJO_SATURACION_LEGUIA_OESTE = 1943  
 
-FLUJO_VEHICULAR_LEGUIA_ESTE = 1444    # Flujo real Leguia Este
-FLUJO_VEHICULAR_ANGAMOS = 1291        # Flujo real Angamos
-FLUJO_VEHICULAR_LEGUIA_OESTE = 1465   # Flujo real Leguia Oeste
+FLUJO_VEHICULAR_LEGUIA_ESTE = 1848    
+FLUJO_VEHICULAR_ANGAMOS = 506        
+FLUJO_VEHICULAR_LEGUIA_OESTE = 1866
 
-
-# =========================
-# FUNCIONES DE MEMBRESIA (ENTRADAS)
-# Dominio cola: [0, 50] vehiculos
-# =========================
 def pertenencia_corta(valor):
-    """Pertenencia 'Corta': lineal decreciente de 0 a 25."""
     if valor <= 0:
         return 1.0
     if 0 < valor < 25:
         return (25 - valor) / 25
     return 0.0
 
-
 def pertenencia_media(valor):
-    """Pertenencia 'Media': triangular con pico en 25, base [10, 40]."""
     if valor < 10 or valor >= 40:
         return 0.0
     if 10 <= valor <= 25:
@@ -35,9 +24,7 @@ def pertenencia_media(valor):
         return (40 - valor) / 15
     return 0.0
 
-
 def pertenencia_larga(valor):
-    """Pertenencia 'Larga': lineal creciente de 25 a 50."""
     if valor <= 25:
         return 0.0
     if 25 < valor < 50:
@@ -45,21 +32,14 @@ def pertenencia_larga(valor):
     return 1.0
 
 
-# =========================
-# FUNCIONES DE MEMBRESIA (SALIDA)
-# Dominio ciclo: [50, 100] segundos
-# =========================
 def pertenencia_ciclo_rapido(valor):
-    """'Rapido': lineal decreciente de 50 a 75."""
     if valor >= 75:
         return 0.0
     if 50 <= valor < 75:
         return (75 - valor) / 25
     return 0.0
 
-
 def pertenencia_ciclo_normal(valor):
-    """'Normal': triangular con pico en 75, base [60, 90]."""
     if valor < 60 or valor >= 90:
         return 0.0
     if 60 <= valor <= 75:
@@ -70,30 +50,19 @@ def pertenencia_ciclo_normal(valor):
 
 
 def pertenencia_ciclo_lento(valor):
-    """'Lento': lineal creciente desde 75 a 100."""
     if valor <= 75:
         return 0.0
     if 75 < valor < 100:
         return (valor - 75) / 25
     return 1.0
 
-
-# =========================
-# FUSIFICACION
-# =========================
 def fusificar_cola(cola):
-    """Devuelve los tres grados de membresia para un valor de cola."""
     return {
         "Corta": pertenencia_corta(cola),
         "Media": pertenencia_media(cola),
         "Larga": pertenencia_larga(cola),
     }
 
-
-# =========================
-# BASE DE REGLAS FAM (27 reglas)
-# Clave: (Leguia_Este, Angamos, Leguia_Oeste)
-# =========================
 REGLAS_FAM = {
     ("Corta", "Corta", "Corta"): "Rapido",
     ("Corta", "Corta", "Media"): "Rapido",
@@ -132,27 +101,13 @@ REGLAS_FAM = {
     ("Larga", "Larga", "Larga"): "Lento",
 }
 
-
 def rango_flotante(inicio, fin, paso):
-    """Genera una secuencia flotante inclusiva."""
     valor = inicio
     while valor <= fin + 1e-9:
         yield round(valor, 10)
         valor += paso
 
-
-# =========================
-# MOTOR DE INFERENCIA MAMDANI
-# Implicacion: MIN | Composicion: MAX | Defuzz: Centroide
-# =========================
 def inferir_tiempo_ciclo(cola_leguia_este, cola_angamos, cola_leguia_oeste, paso=0.1):
-    """
-    Ejecuta el FIS Mamdani completo y retorna el tiempo de ciclo por centroide.
-    Entradas:
-        cola_leguia_este: vehiculos en cola Leguia Este
-        cola_angamos: vehiculos en cola Angamos
-        cola_leguia_oeste: vehiculos en cola Leguia Oeste
-    """
     pertenencias_leguia_este = fusificar_cola(cola_leguia_este)
     pertenencias_angamos = fusificar_cola(cola_angamos)
     pertenencias_leguia_oeste = fusificar_cola(cola_leguia_oeste)
@@ -188,6 +143,7 @@ def inferir_tiempo_ciclo(cola_leguia_este, cola_angamos, cola_leguia_oeste, paso
 
     numerador = sum(x * salida_agregada[x] for x in dominio_salida)
     denominador = sum(salida_agregada[x] for x in dominio_salida)
+
     tiempo_ciclo = numerador / denominador if denominador != 0 else 0.0
 
     return (
@@ -197,14 +153,6 @@ def inferir_tiempo_ciclo(cola_leguia_este, cola_angamos, cola_leguia_oeste, paso
         pertenencias_leguia_oeste,
     )
 
-
-# =========================
-# CALCULO DE TIEMPOS VERDES
-# FR = Flujo_vehicular / Flujo_saturacion
-# IFR = suma de FRs
-# PR_i = FR_i / IFR
-# Verde_i = (TiempoCiclo - LTI) * PR_i
-# =========================
 def calcular_tiempos_verde(tiempo_ciclo):
     fr_leguia_este = FLUJO_VEHICULAR_LEGUIA_ESTE / FLUJO_SATURACION_LEGUIA_ESTE
     fr_angamos = FLUJO_VEHICULAR_ANGAMOS / FLUJO_SATURACION_ANGAMOS
@@ -235,9 +183,7 @@ def calcular_tiempos_verde(tiempo_ciclo):
         },
     }
 
-
 def sistema_difuso_semaforo(cola_leguia_este, cola_angamos, cola_leguia_oeste):
-    """Retorna ciclo de tiempo total y segundos de verde por carril."""
     (
         tiempo_ciclo,
         pertenencias_leguia_este,
@@ -259,3 +205,11 @@ def sistema_difuso_semaforo(cola_leguia_este, cola_angamos, cola_leguia_oeste):
         "PR": resultado_verdes["PR"],
         "tiempos_verde": resultado_verdes["tiempos_verde"],
     }
+
+def iniciar_aplicacion():
+    from interfaz import iniciar_interfaz
+
+    iniciar_interfaz()
+
+if __name__ == "__main__":
+    iniciar_aplicacion()
